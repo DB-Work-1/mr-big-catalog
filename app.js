@@ -48,8 +48,6 @@ let items;try{items=JSON.parse(localStorage.mrbig_v4)}catch(e){}
 if(!items)items=seed();
 const save=()=>{try{localStorage.mrbig_v4=JSON.stringify(items)}catch(e){toast('لن يُحفظ التغيير بعد إغلاق الصفحة')}};
 const qs=new URLSearchParams(location.search);
-const isOwner=()=>sessionStorage.getItem('mrbig_owner')==='1';
-const setOwner=v=>v?sessionStorage.setItem('mrbig_owner','1'):sessionStorage.removeItem('mrbig_owner');
 const get=id=>items.find(i=>i.id==id),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const bounds=()=>{const p=items.map(i=>i.price);return [Math.floor(Math.min(...p)/100)*100,Math.ceil(Math.max(...p)/100)*100]};
 const total=i=>Object.values(i.stock).reduce((a,b)=>a+b,0);
@@ -71,23 +69,21 @@ d=`<path d="${body}" fill="${h}" stroke="#555" stroke-width="2"/><path d="${det}
 return `<svg class="pic" viewBox="0 0 200 220" role="img" aria-label="${esc(i.name)} ${C[col][0]}">${d}</svg>`}
 const card=i=>{const p=pct(i);return `<a class="card" href="item.html?id=${i.id}"><div class="picw">${pic(i)}${p?`<span class="badge-sale">خصم ${p}%</span>`:''}</div><span class="ctitle">${esc(i.name)}</span><div class="cprice">${price(i)}</div>${i.colors.length>1?`<div class="dots" aria-hidden="true">${i.colors.map(c=>`<span class="dot" style="background:${C[c][1]}"></span>`).join('')}</div>`:''}${status(i)}</a>`};
 const grid=l=>`<div class="grid">${l.map(card).join('')}</div>`;
+const hgrid=l=>`<div class="hscroll">${l.map(card).join('')}</div>`;
 let timer;
 function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2600)}
 function chrome(page,right){
 const h=$('header'),n=$('nav');
-if(h){h.innerHTML=`<button class="logo" data-a="logo" aria-label="MR. Big"><small>MR.</small><b>Big</b></button>`+(right||'<span class="hsub">مقاسك عندنا</span>')}
+if(h){h.innerHTML=`<a class="logo" href="index.html" aria-label="MR. Big"><small>MR.</small><b>Big</b></a>`+(right||'<span class="hsub">مقاسك عندنا</span>')}
 if(n){n.innerHTML=Object.entries({home:['الرئيسية','index.html'],catalog:['كل الملابس','catalog.html'],shop:['المحل','shop.html']}).map(([k,[lbl,href]])=>`<a href="${href}" class="${page==k?'on':''}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICON[k]}"/></svg>${lbl}</a>`).join('')}
-let tap=0,tt;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a="logo"]');if(!b)return;clearTimeout(tt);if(++tap>=5){tap=0;location.href='owner.html'}else tt=setTimeout(()=>tap=0,4000)});
 }
 const backBtn=fallback=>`<a href="${fallback}" onclick="if(history.length>1){history.back();return false}">→ رجوع</a>`;
 const pageName=document.body.dataset.page||'home';
 if(pageName=='home'){
 chrome('home');
-const sec=k=>`<h2><span>${SC[k]}</span><a class="sec-more" href="catalog.html">عرض الكل ←</a></h2>${grid(items.filter(i=>i.sec==k||k=='s'&&i.old>i.price).sort((a,b)=>(hasImg(b)-hasImg(a))||(b.upd-a.upd)).slice(0,4))}`;
-$('main').innerHTML=sec('n')+
-`<h2>اختر نوع الملابس</h2><div class="grid cats">${Object.entries({s:'u',t:'m',p:'n',j:'k'}).map(([c,col])=>{const cnt=items.filter(x=>x.cat==c).length;return `<a href="catalog.html?cat=${c}">${pic({name:K[c],cat:c,colors:[col],photos:CAT_IMG[c]?[CAT_IMG[c]]:[]})}<span>${K[c]}</span><small>${cnt} قطع</small></a>`}).join('')}</div>`+
-sec('s');
+const sec=k=>`<h2><span>${SC[k]}</span><a class="sec-more" href="catalog.html">عرض الكل ←</a></h2>${hgrid(items.filter(i=>k=='n'?i.sec=='n'||hasImg(i):i.sec==k||k=='s'&&i.old>i.price).sort((a,b)=>(hasImg(b)-hasImg(a))||(b.upd-a.upd)))}`;
+$('main').innerHTML=sec('n')+sec('s')+
+`<h2>اختر حسب القسم</h2><div class="catlist">${Object.entries({j:'k',t:'m',s:'u',p:'n'}).map(([c,col])=>{const cnt=items.filter(x=>x.cat==c).length;return `<a class="catrow" href="catalog.html?cat=${c}">${pic({name:K[c],cat:c,colors:[col],photos:CAT_IMG[c]?[CAT_IMG[c]]:[]})}<div class="catinfo"><b>${K[c]}</b><small>${cnt} قطع</small></div><span class="chev" aria-hidden="true">←</span></a>`}).join('')}</div>`;
 }
 if(pageName=='catalog'){
 const f={...none(),cat:qs.get('cat')||''};
@@ -134,7 +130,7 @@ ${i.photos.length>1?`<div class="thumbs">${i.photos.map((s,v)=>`<button data-a="
 <h2>قطع مشابهة</h2>${grid(rel)}`};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.p){pick[d.p]=d.v;if(d.p=='c'&&i.colIdx&&i.colIdx[d.v]!=null)view=i.colIdx[d.v];draw()}
-else if(d.a=='view'){view=+d.v;zoom=1;draw()}
+else if(d.a=='view'){view=+d.v;zoom=1;if(i.colIdx){const mc=Object.keys(i.colIdx).find(k=>i.colIdx[k]==view);if(mc)pick.c=mc}draw()}
 else if(d.a=='in'||d.a=='outz'){zoom=Math.max(1,Math.min(3,zoom+(d.a=='in'?.5:-.5)));draw();const z=$('.zoom');z.scrollLeft=(z.scrollWidth-z.clientWidth)/2;z.scrollTop=(z.scrollHeight-z.clientHeight)/2}});
 draw();
 }}
@@ -147,51 +143,3 @@ $('main').innerHTML=`<h1>المحل</h1>
 <a class="a" href="tel:01280685805">اتصال: <bdi dir="ltr">012 80685805</bdi></a>
 <a class="a" href="https://www.tiktok.com/@ahmedkamal20204?_r=1&_t=ZS-9CFgL0WWAuS" target="_blank" rel="noopener">تيك توك</a>`;
 }
-if(pageName=='owner'){
-const draw=()=>{
-if(!isOwner()){
-chrome('',backBtn('index.html'));
-$('main').innerHTML=`<h1>دخول صاحب المحل</h1><p class="note">دخول تجريبي. الرمز: <b>1234</b></p><label for="pin">الرمز السري</label><input id="pin" type="password" inputmode="numeric"><p><button class="pri" data-a="login">دخول</button></p>`;
-return}
-chrome('','<button data-a="exit">خروج</button>');
-const out=items.filter(i=>!total(i)),row=(i,x)=>`<div class="line"><span><b>${esc(i.name)}</b><br>${x}</span><a class="a" style="margin:0" href="edit.html?id=${i.id}">تعديل</a></div>`;
-$('main').innerHTML=`<h1>لوحة التحكم</h1><a class="pri" href="edit.html">+ إضافة قطعة</a><div class="stats"><div class="stat">كل القطع<b>${items.length}</b></div><div class="stat alert">نفدت الكمية<b>${out.length}</b></div></div>
-<h2>نفدت الكمية</h2>${out.map(i=>row(i,money(i.price))).join('')||'<p>لا يوجد</p>'}
-<h2>أضيفت أو عُدّلت مؤخرًا</h2>${[...items].sort((a,b)=>b.upd-a.upd).slice(0,4).map(i=>row(i,money(i.price))).join('')}
-<h2>الأكثر مشاهدة</h2>${[...items].sort((a,b)=>b.views-a.views).slice(0,5).map(i=>row(i,i.views+' مشاهدة')).join('')}
-<h2>كل القطع</h2>${items.map(i=>row(i,status(i))).join('')}<p><button data-a="reset" style="width:100%">استرجاع البيانات التجريبية</button></p>`};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
-if(a=='login'){if($('#pin').value=='1234'){setOwner(true);draw()}else toast('الرمز غير صحيح')}
-else if(a=='exit'){setOwner(false);location.href='index.html'}
-else if(a=='reset'){if(b.dataset.sure){items=seed();save();draw()}else{b.dataset.sure=1;b.textContent='اضغط مرة أخرى للتأكيد'}}});
-draw();
-}
-if(pageName=='edit'){
-if(!isOwner()){location.href='owner.html'}
-else{
-chrome('',backBtn('owner.html'));
-const id=+qs.get('id'),i=get(id);
-const form=i?{...i,colors:[...i.colors],stock:{...i.stock},photos:[...i.photos],sizes:S.filter(z=>i.colors.some(c=>i.stock[c+'|'+z])),outfit:i.out[0]||''}:{name:'',price:'',old:'',cat:'s',sec:'n',colors:[],sizes:[],stock:{},photos:[],outfit:''};
-const opt=(o,c)=>Object.entries(o).map(([v,n])=>`<option value="${v}" ${c==v?'selected':''}>${n}</option>`).join('');
-const draw=()=>{const d=form;
-$('main').innerHTML=`<h1>${d.id?'تعديل قطعة':'إضافة قطعة'}</h1>
-<label>الصور</label><input type="file" id="ph" accept="image/*" multiple><div class="row">${d.photos.map(s=>`<img class="pic" style="max-width:31%" src="${s}" alt="">`).join('')}</div>
-<label>اسم القطعة</label><input data-k="name" value="${esc(d.name)}">
-<div class="row"><div><label>السعر (ج.م)</label><input data-k="price" type="number" inputmode="numeric" value="${d.price||''}"></div><div><label>قبل التخفيض</label><input data-k="old" type="number" inputmode="numeric" value="${d.old||''}" placeholder="اختياري"></div></div>
-<label>النوع</label><select data-k="cat">${opt(K,d.cat)}</select><label>القسم</label><select data-k="sec">${opt(SC,d.sec)}</select>
-<label>الألوان</label>${chips('colors',colO,'','m').replace(/data-v="(\w)" class=""/g,(m,c)=>`data-v="${c}" class="${d.colors.includes(c)?'on':''}"`)}
-<label>المقاسات</label><div class="chips">${S.map(z=>`<button data-m="sizes" data-v="${z}" class="${d.sizes.includes(z)?'on':''}">${z}</button>`).join('')}</div>
-<label>الكمية لكل لون ومقاس</label>${d.colors.flatMap(c=>d.sizes.map(z=>{const k=c+'|'+z;return `<div class="line"><span>${C[c][0]} <bdi>${z}</bdi></span><input data-q="${k}" type="number" min="0" inputmode="numeric" style="width:96px" value="${d.stock[k]??3}"></div>`})).join('')||'<p class="note">اختر لونًا ومقاسًا أولًا</p>'}
-<p><button class="pri" data-a="save">حفظ القطعة</button></p>`};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.m){const l=form[d.m],x=l.indexOf(d.v);x<0?l.push(d.v):l.splice(x,1);draw()}
-else if(d.a=='save'){const x=form,stock={};x.colors.forEach(c=>x.sizes.forEach(z=>stock[c+'|'+z]=Math.max(0,+(x.stock[c+'|'+z]??3))));
-if(!x.name.trim()||!(+x.price>0)||!x.colors.length||!x.sizes.length)return toast('أكمل الاسم والسعر واللون والمقاس');
-const old=get(x.id),it={id:x.id||Math.max(...items.map(i=>i.id))+1,name:x.name.trim(),price:+x.price,old:+x.old,cat:x.cat,sec:x.sec,colors:x.colors,stock,photos:x.photos,out:x.outfit?[+x.outfit]:[],season:old?old.season:'a',views:old?old.views:0,desc:old?old.desc:'قصّة واسعة ومريحة للمقاسات الكبيرة.',upd:Date.now()};
-old?items[items.indexOf(old)]=it:items.push(it);save();location.href='owner.html'}});
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.k)form[d.k]=t.value;if(d.q)form.stock[d.q]=t.value});
-document.addEventListener('change',async e=>{if(e.target.id!='ph')return;const out=[];
-for(const file of [...e.target.files].slice(0,3)){try{const m=await createImageBitmap(file),k=Math.min(1,700/m.width),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.75))}catch(x){toast('تعذر قراءة إحدى الصور')}}
-form.photos=out;draw()});
-draw();
-}}
