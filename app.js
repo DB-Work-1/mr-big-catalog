@@ -84,8 +84,10 @@ const backBtn=fallback=>`<a href="${fallback}" onclick="if(history.length>1){his
 const pageName=document.body.dataset.page||'home';
 if(pageName=='home'){
 chrome('home');
-$('main').innerHTML=`<h1>اختر نوع الملابس</h1><div class="grid cats">${Object.entries({s:'u',t:'m',p:'n',j:'k'}).map(([c,col])=>{const cnt=items.filter(x=>x.cat==c).length;return `<a href="catalog.html?cat=${c}">${pic({name:K[c],cat:c,colors:[col],photos:CAT_IMG[c]?[CAT_IMG[c]]:[]})}<span>${K[c]}</span><small>${cnt} قطع</small></a>`}).join('')}</div>`+
-Object.entries(SC).map(([k,n])=>`<h2><span>${n}</span><a class="sec-more" href="catalog.html">عرض الكل ←</a></h2>${grid(items.filter(i=>i.sec==k||k=='s'&&i.old>i.price).sort((a,b)=>(hasImg(b)-hasImg(a))||(b.upd-a.upd)).slice(0,4))}`).join('');
+const sec=k=>`<h2><span>${SC[k]}</span><a class="sec-more" href="catalog.html">عرض الكل ←</a></h2>${grid(items.filter(i=>i.sec==k||k=='s'&&i.old>i.price).sort((a,b)=>(hasImg(b)-hasImg(a))||(b.upd-a.upd)).slice(0,4))}`;
+$('main').innerHTML=sec('n')+
+`<h2>اختر نوع الملابس</h2><div class="grid cats">${Object.entries({s:'u',t:'m',p:'n',j:'k'}).map(([c,col])=>{const cnt=items.filter(x=>x.cat==c).length;return `<a href="catalog.html?cat=${c}">${pic({name:K[c],cat:c,colors:[col],photos:CAT_IMG[c]?[CAT_IMG[c]]:[]})}<span>${K[c]}</span><small>${cnt} قطع</small></a>`}).join('')}</div>`+
+sec('s');
 }
 if(pageName=='catalog'){
 const f={...none(),cat:qs.get('cat')||''};
